@@ -2,7 +2,7 @@ package com.example.edumanager.application.services;
 
 import com.example.edumanager.application.DTOs.*;
 import com.example.edumanager.domain.entities.Curso;
-import com.example.edumanager.domain.entities.EnumStatusUsuario;
+import com.example.edumanager.application.DTOs.EnumStatusUsuario;
 import com.example.edumanager.domain.entities.Usuario;
 import com.example.edumanager.domain.repository.CursoRepository;
 import com.example.edumanager.domain.repository.UsuarioRepository;

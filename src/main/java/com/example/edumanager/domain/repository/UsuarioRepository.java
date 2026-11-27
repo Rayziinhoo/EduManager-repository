@@ -1,6 +1,6 @@
 package com.example.edumanager.domain.repository;
 
-import com.example.edumanager.domain.entities.EnumStatusUsuario;
+import com.example.edumanager.application.DTOs.EnumStatusUsuario;
 import com.example.edumanager.domain.entities.Usuario;
 import org.springframework.data.jpa.repository.JpaRepository;
 

@@ -2,16 +2,13 @@ package com.example.edumanager.presentation;
 
 import com.example.edumanager.application.DTOs.*;
 import com.example.edumanager.application.services.UsuarioService;
-import com.example.edumanager.domain.entities.EnumStatusUsuario;
+import com.example.edumanager.application.DTOs.EnumStatusUsuario;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/usuarios")

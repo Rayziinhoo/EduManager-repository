@@ -1,6 +1,6 @@
 package com.example.edumanager.presentation;
 
-import com.example.edumanager.domain.entities.EnumStatusTipoAvaliacao;
+import com.example.edumanager.application.DTOs.EnumStatusTipoAvaliacao;
 import com.example.edumanager.domain.entities.Nota;
 import com.example.edumanager.domain.repository.NotaRepository;
 import io.swagger.v3.oas.annotations.Operation;

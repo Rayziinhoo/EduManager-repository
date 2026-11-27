@@ -1,5 +1,6 @@
 package com.example.edumanager.domain.entities;
 
+import com.example.edumanager.application.DTOs.EnumStatusTipoAvaliacao;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;

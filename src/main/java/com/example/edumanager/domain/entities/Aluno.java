@@ -1,5 +1,7 @@
 package com.example.edumanager.domain.entities;
 
+import com.example.edumanager.application.DTOs.EnumSituacaoAluno;
+import com.example.edumanager.application.DTOs.EnumStatusAluno;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -36,7 +38,7 @@ public class Aluno {
 
     private EnumStatusAluno status = EnumStatusAluno.ATIVO;
 
-    private  EnumSituacaoAluno situacao = EnumSituacaoAluno.APROVADO;
+    private EnumSituacaoAluno situacao = EnumSituacaoAluno.APROVADO;
 
     // FK de turma
 

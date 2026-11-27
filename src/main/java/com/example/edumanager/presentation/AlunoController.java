@@ -1,7 +1,7 @@
 package com.example.edumanager.presentation;
 
 import com.example.edumanager.domain.entities.Aluno;
-import com.example.edumanager.domain.entities.EnumStatusAluno;
+import com.example.edumanager.application.DTOs.EnumStatusAluno;
 import com.example.edumanager.domain.repository.AlunoRepository;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

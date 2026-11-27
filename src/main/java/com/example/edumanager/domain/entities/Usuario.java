@@ -1,7 +1,7 @@
 package com.example.edumanager.domain.entities;
 
 import com.example.edumanager.application.DTOs.CriarAdminRequest;
-import com.example.edumanager.application.DTOs.UsuarioLogado;
+import com.example.edumanager.application.DTOs.EnumStatusUsuario;
 import com.example.edumanager.application.DTOs.UsuarioRequest;
 import com.example.edumanager.domain.valueobject.CPF;
 import jakarta.annotation.Nullable;
@@ -11,7 +11,6 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.Collection;

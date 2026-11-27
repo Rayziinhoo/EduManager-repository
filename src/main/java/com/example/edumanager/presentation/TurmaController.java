@@ -1,6 +1,6 @@
 package com.example.edumanager.presentation;
 
-import com.example.edumanager.domain.entities.EnumStatusTurma;
+import com.example.edumanager.application.DTOs.EnumStatusTurma;
 import com.example.edumanager.domain.entities.Turma;
 import com.example.edumanager.domain.repository.TurmaRepository;
 import io.swagger.v3.oas.annotations.Operation;

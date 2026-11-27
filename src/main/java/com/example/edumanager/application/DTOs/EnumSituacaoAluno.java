@@ -1,4 +1,4 @@
-package com.example.edumanager.domain.entities;
+package com.example.edumanager.application.DTOs;
 
 public enum EnumSituacaoAluno {
     APROVADO,
