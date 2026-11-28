@@ -1,10 +1,8 @@
+
 package com.example.edumanager.domain.entities;
 
 import com.example.edumanager.application.DTOs.EnumStatusTurma;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -27,12 +25,11 @@ public class Turma {
 
     private String turno;
 
-    private String sala;
-
     private String disciplina;
 
     private EnumStatusTurma status = EnumStatusTurma.ABERTA;
 
-    // FK de turmaDisciplina
-    // FK com usuario
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "professor_id", nullable = false)
+    private Usuario professor;
 }

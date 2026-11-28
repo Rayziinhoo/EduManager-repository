@@ -1,5 +1,8 @@
 package com.example.edumanager.domain.valueobject;
 
+import jakarta.persistence.Embeddable;
+
+@Embeddable
 public class CPF {
 
 // DDD

@@ -1,8 +1,8 @@
+
 package com.example.edumanager.presentation;
 
-import com.example.edumanager.application.DTOs.EnumStatusTurma;
-import com.example.edumanager.domain.entities.Turma;
-import com.example.edumanager.domain.repository.TurmaRepository;
+import com.example.edumanager.application.DTOs.*;
+import com.example.edumanager.application.services.TurmaService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,72 +10,88 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/turmas")
-@Tag(name = "Turmas", description = "Grupo de APIs responsável por controlar a estrutura de criação, consulta, alteração e exclusão de turmas do sistema!")
+@Tag(
+        name = "Turmas",
+        description = "APIs responsaveis pelo gerenciamento de turmas!"
+)
 public class TurmaController {
 
     @Autowired
-    private TurmaRepository turmaRepository;
+    private TurmaService turmaService;
 
     @GetMapping
-    @Operation(summary = "Método de consulta de lista de turmas!",
-            description = "Método responsável de todas as turmas sem filtro!")
-    public ResponseEntity<?> listarTodos() {
+    @Operation(summary = "Listar turmas")
+    public ResponseEntity<List<TurmaResponse>> listarTodos() {
 
-        return ResponseEntity.ok(turmaRepository.findAll());
+        return ResponseEntity.ok(
+                turmaService.listarTodos()
+        );
+    }
+
+    @GetMapping("/{id}")
+    @Operation(summary = "Buscar turma por ID")
+    public ResponseEntity<TurmaResponse> buscarPorId(
+            @PathVariable Long id
+    ) {
+
+        return ResponseEntity.ok(
+                turmaService.buscarPorId(id)
+        );
     }
 
     @PostMapping("/cadastro")
-    @ResponseStatus(HttpStatus.CREATED)
-    @Operation( summary = "Método de criação de turmas!",
-            description = "Método responsável em efetuar a criação de novas turmas!")
-    public ResponseEntity<Turma> criar( @RequestBody Turma turma) {
-        var turmaBanco = turmaRepository.save(turma);
-        return ResponseEntity.ok(turmaBanco);
+    @Operation(summary = "Cadastrar turma")
+    public ResponseEntity<TurmaResponse> criar(
+            @RequestBody TurmaRequest request
+    ) {
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(turmaService.salvarTurma(request, 0L));
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Método de atualização total da turma!",
-            description = "Método responsável por alterar qualquer dado da turma!")
-    public ResponseEntity<Turma> atualizar(@PathVariable Long id, @RequestBody Turma turma) {
-        try {
-            Turma turmaBanco = turmaRepository.findById(id).orElse(null);
-            if ( turmaBanco != null ) {
-                turmaBanco.setStatus(turma.getStatus());
-                turmaBanco.setAno(turma.getAno());
-                turmaBanco.setDisciplina(turma.getDisciplina());
-                turmaBanco.setSala(turma.getSala());
-                turmaBanco.setNome(turma.getNome());
-                turmaBanco.setPeriodo(turma.getPeriodo());
-                turmaBanco.setTurno(turma.getTurno());
-                turmaRepository.save(turmaBanco);
+    @Operation(summary = "Atualizar turma")
+    public ResponseEntity<TurmaResponse> atualizar(
+            @PathVariable Long id,
+            @RequestBody TurmaRequest request
+    ) {
 
-                return ResponseEntity.ok().build();
-
-            }
-            return ResponseEntity.notFound().build();
-        } catch (RuntimeException e) {
-            throw new RuntimeException(e);
-        }
+        return ResponseEntity.ok(
+                turmaService.salvarTurma(request, id)
+        );
     }
 
+    @PatchMapping("/{id}/status")
+    @Operation(summary = "Atualizar status da turma")
+    public ResponseEntity<Void> atualizarStatus(
+            @PathVariable Long id,
+            @RequestBody AtualizarStatusTurmaRequest request
+    ) {
+
+        turmaService.atualizarStatus(
+                request.status(),
+                id
+        );
+
+        return ResponseEntity.ok().build();
+    }
 
     @DeleteMapping("/{id}/excluir")
-    @Operation(summary = "Método de exclusão de turma!",
-            description = "Método responsável excluir turmas!")
-    public ResponseEntity<Void> excluir(@PathVariable Long id){
+    @Operation(summary = "Fechar turma")
+    public ResponseEntity<Void> excluir(
+            @PathVariable Long id
+    ) {
 
-        Turma turmaBanco = turmaRepository.findById(id).orElse(null);
-        if ( turmaBanco != null ) {
-            turmaBanco.setStatus(EnumStatusTurma.FECHADA);
-            turmaRepository.save(turmaBanco);
+        turmaService.atualizarStatus(
+                EnumStatusTurma.FECHADA,
+                id
+        );
 
-
-            return ResponseEntity.ok().build();
-
-        }
-        return ResponseEntity.notFound().build();
+        return ResponseEntity.ok().build();
     }
-
 }

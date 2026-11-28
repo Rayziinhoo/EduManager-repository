@@ -4,7 +4,7 @@ import com.example.edumanager.application.DTOs.CriarAdminRequest;
 import com.example.edumanager.application.DTOs.EnumStatusUsuario;
 import com.example.edumanager.application.DTOs.UsuarioRequest;
 import com.example.edumanager.domain.valueobject.CPF;
-import jakarta.annotation.Nullable;
+import lombok.ToString;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -35,6 +35,7 @@ public class Usuario implements UserDetails {
     @Embedded
     private CPF cpf;
 
+    @ToString.Exclude
     private String senha;
 
     private String email;
@@ -90,13 +91,13 @@ public class Usuario implements UserDetails {
     }
 
     @Override
-    public @Nullable String getPassword() {
-        return "";
+    public String getPassword() {
+        return this.senha;
     }
 
     @Override
     public String getUsername() {
-        return "";
+        return this.email;
     }
 
 

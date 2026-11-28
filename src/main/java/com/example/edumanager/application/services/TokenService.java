@@ -1,25 +1,24 @@
+
 package com.example.edumanager.application.services;
 
 import com.auth0.jwt.JWT;
-import com.auth0.jwt.JWTVerifier;
 import com.auth0.jwt.algorithms.Algorithm;
-import com.auth0.jwt.exceptions.JWTVerificationException;
-import com.auth0.jwt.interfaces.DecodedJWT;
-import com.example.edumanager.application.DTOs.LoginRequest;
+import com.example.edumanager.application.DTOs.EnumStatusUsuario;
 import com.example.edumanager.application.DTOs.UsuarioLogado;
 import com.example.edumanager.domain.entities.Token;
 import com.example.edumanager.domain.entities.Usuario;
 import com.example.edumanager.domain.repository.TokenRepository;
-import com.example.edumanager.domain.repository.UsuarioRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
+import java.util.UUID;
 
 @Service
+@Transactional
 public class TokenService {
 
     @Value("${spring.secretkey}")
@@ -28,55 +27,68 @@ public class TokenService {
     @Value("${spring.tempo_expiracao}")
     private Long tempo;
 
-    private String emissor = "DEVTEST";
+    private static final String EMISSOR = "EduManager";
 
     @Autowired
-    private UsuarioRepository usuarioRepository;
+    private TokenRepository tokenRepository;
 
-    @Autowired
-    public TokenRepository tokenRepository;
-
-    public String gerarToken(LoginRequest loginResquestDto){
+    public String gerarToken(Usuario usuario) {
 
         Algorithm algorithm = Algorithm.HMAC256(secret);
 
-        var usuario = usuarioRepository.findAll()
-                .stream().filter(u-> u.getEmail().equals(loginResquestDto.email()))
-                .findFirst().orElse(null);
-
         String token = JWT.create()
-                .withIssuer(emissor)
-                .withSubject(loginResquestDto.email())
-                .withExpiresAt(this.gerarDataExpiracao())
+                .withIssuer(EMISSOR)
+                .withSubject(usuario.getId().toString())
+                .withJWTId(UUID.randomUUID().toString())
+                .withExpiresAt(gerarDataExpiracao())
                 .sign(algorithm);
 
-        tokenRepository.save(new Token(token, usuario));
+        tokenRepository.save(
+                new Token(token, usuario)
+        );
 
         return token;
     }
 
-    public UsuarioLogado verificarToken (String token) throws JWTVerificationException {
+    @Transactional(readOnly = true)
+    public UsuarioLogado verificarToken(String token) {
+
         Algorithm algorithm = Algorithm.HMAC256(secret);
 
-        JWTVerifier verificador = JWT.require(algorithm).withIssuer(emissor).build();
+        var verificador = JWT.require(algorithm)
+                .withIssuer(EMISSOR)
+                .build();
 
-        verificador.verify(token);
+        var tokenDecodificado = verificador.verify(token);
 
-        var tokenBanco = tokenRepository.findTokenByToken(token).orElse(null);
+        var tokenBanco = tokenRepository
+                .findTokenByToken(token)
+                .orElseThrow(() ->
+                        new IllegalArgumentException(
+                                "Token invalido!"
+                        )
+                );
 
-        if (tokenBanco==null){
-            throw  new IllegalArgumentException("Token Invalído!");
+        Usuario usuario = tokenBanco.getUsuario();
+
+        if (usuario == null
+                || usuario.getStatus()
+                != EnumStatusUsuario.ATIVO
+                || !usuario.getId().toString().equals(
+                tokenDecodificado.getSubject()
+        )) {
+
+            throw new IllegalArgumentException(
+                    "Usuario sem permissao!"
+            );
         }
 
-        return new UsuarioLogado(tokenBanco.getUsuario());
+        return new UsuarioLogado(usuario);
     }
 
-    private Instant gerarDataExpiracao(){
-        var dataAtual = LocalDateTime.now();
-        dataAtual = dataAtual.plusMinutes(tempo);
+    private Instant gerarDataExpiracao() {
 
-        return dataAtual.toInstant(ZoneOffset.of("-03:00"));
-
+        return Instant.now()
+                .plus(tempo, ChronoUnit.MINUTES);
     }
-
 }

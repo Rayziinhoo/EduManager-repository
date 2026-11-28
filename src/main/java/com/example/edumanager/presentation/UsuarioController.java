@@ -1,123 +1,130 @@
+
 package com.example.edumanager.presentation;
 
 import com.example.edumanager.application.DTOs.*;
 import com.example.edumanager.application.services.UsuarioService;
-import com.example.edumanager.application.DTOs.EnumStatusUsuario;
-import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/usuarios")
-@Tag(name = "Usuarios", description = "Grupo de APIs responsável por controlar a estrutura de criação, consulta, alteração e exclusão de usuários do sistema!")
+@Tag(
+        name = "Usuarios",
+        description = "APIs responsaveis pelo gerenciamento de usuarios!"
+)
 public class UsuarioController {
 
     @Autowired
     private UsuarioService usuarioService;
 
     @PostMapping("/admin")
-    public ResponseEntity<CriarAdminResponse> criarAdmin(@RequestBody CriarAdminRequest criarAdminRequest){
+    public ResponseEntity<CriarAdminResponse> criarAdmin(
+            @RequestBody CriarAdminRequest request
+    ) {
 
-        try{
-            CriarAdminResponse respostaSalvar = usuarioService.criarAdmin(criarAdminRequest);
-            return ResponseEntity.ok(respostaSalvar);
+        return ResponseEntity.ok(
+                usuarioService.criarAdmin(request)
+        );
+    }
 
-        } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().build();
-        }
+    @GetMapping
+    public ResponseEntity<List<UsuarioResponse>> listarTodos() {
 
+        return ResponseEntity.ok(
+                usuarioService.listarTodosUsuariosTable()
+        );
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Método de consulta de usuário por id!",
-            description = "Método responsável por buscar usuários baseados em seus id!")
-    public ResponseEntity<UsuarioResponse> buscarPorId(@PathVariable Long id){
+    public ResponseEntity<UsuarioResponse> buscarPorId(
+            @PathVariable Long id
+    ) {
 
-        UsuarioResponse usuarioBanco = usuarioService.buscarPorId(id);
-        if(usuarioBanco!= null ){
-            return  ResponseEntity.ok(usuarioBanco);
-        }
-
-        return  ResponseEntity.notFound().build();
+        return ResponseEntity.ok(
+                usuarioService.buscarPorId(id)
+        );
     }
 
     @PostMapping("/cadastro")
-    @ResponseStatus(HttpStatus.CREATED)
-    @Operation( summary = "Método de criação de usuários!",
-            description = "Método responsável em efetuar a criação de novos usuários!")
-    public ResponseEntity<?> criar ( @RequestBody UsuarioRequest usuario){
+    public ResponseEntity<UsuarioResponse> criar(
+            @RequestBody UsuarioRequest request
+    ) {
 
-        try {
-            UsuarioResponse usuarioBanco = usuarioService.salvarUsuario(usuario, 0L);
-            return ResponseEntity.ok(usuarioBanco);
-        } catch (Exception e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
-        }
-
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(
+                        usuarioService.salvarUsuario(request, 0L)
+                );
     }
-
-
-    @PatchMapping("/{id}/status")
-    @Operation(summary = "Método de atualização do status do usuário!",
-            description = "Método responsável por alterar o status do usuário!")
-    public ResponseEntity<Void> atualizarStatus(@PathVariable Long id, @RequestBody AtualizarStatusRequest statusRequest) {
-
-        var atualizarUsuario = usuarioService.atualizarStatus(statusRequest.status(),id);
-
-        if(atualizarUsuario){
-            return ResponseEntity.ok().build();
-        }
-
-        return  ResponseEntity.notFound().build();
-    }
-
 
     @PutMapping("/{id}")
-    @Operation(summary = "Método de atualização total do usuário!",
-            description = "Método responsável por alterar qualquer dado do usuário!")
-    public ResponseEntity<?> atualizar(@PathVariable Long id, @RequestBody UsuarioRequest usuario) {
-        try {
-            UsuarioResponse usuarioBanco = usuarioService.salvarUsuario(usuario,id);
-            return ResponseEntity.ok(usuarioBanco);
-        }catch (Exception e){
-            return ResponseEntity.badRequest().body(e.getMessage());
+    public ResponseEntity<UsuarioResponse> atualizar(
+            @PathVariable Long id,
+            @RequestBody UsuarioRequest request
+    ) {
+
+        if (id <= 0) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "ID invalido!"
+            );
         }
+
+        return ResponseEntity.ok(
+                usuarioService.salvarUsuario(request, id)
+        );
     }
 
+    @PatchMapping("/{id}/status")
+    public ResponseEntity<Void> atualizarStatus(
+            @PathVariable Long id,
+            @RequestBody AtualizarStatusRequest request
+    ) {
+
+        usuarioService.atualizarStatus(
+                request.status(),
+                id
+        );
+
+        return ResponseEntity.ok().build();
+    }
 
     @DeleteMapping("/{id}/excluir")
-    @Operation(summary = "Método de exclusão de usuário!",
-            description = "Método responsável excluir usuários!")
-    public ResponseEntity<Void> excluir(@PathVariable Long id){
+    public ResponseEntity<Void> excluir(
+            @PathVariable Long id
+    ) {
 
-        var atualizarUsuario = usuarioService.atualizarStatus(EnumStatusUsuario.EXCLUIDO,id);
+        usuarioService.atualizarStatus(
+                EnumStatusUsuario.EXCLUIDO,
+                id
+        );
 
-        if(atualizarUsuario){
-            return ResponseEntity.ok().build();
-        }
-
-        return  ResponseEntity.notFound().build();
+        return ResponseEntity.ok().build();
     }
 
     @PatchMapping("/{id}/matricular")
-    public  ResponseEntity<?> matricular(@PathVariable Long id, @RequestBody MatriculaRequest matriculaRequest){
+    public ResponseEntity<Void> matricular(
+            @PathVariable Long id,
+            @RequestBody MatriculaRequest request
+    ) {
 
-        boolean retornoMatricula = usuarioService.matricularAluno(id,matriculaRequest);
+        usuarioService.matricularAluno(id, request);
 
-        if(retornoMatricula){
-            return ResponseEntity.ok().build();
-        }
-
-        return  ResponseEntity.notFound().build();
+        return ResponseEntity.ok().build();
     }
 
     @GetMapping("/buscarusuariologado")
-    @Operation(summary = "Usuario Logado",description = "Usuario logado")
-    public ResponseEntity<UsuarioResponse> buscarUsuarioLogado(){
-        return ResponseEntity.ok(usuarioService.BuscarUsuarioLogado());
-    }
+    public ResponseEntity<UsuarioResponse> buscarUsuarioLogado() {
 
+        return ResponseEntity.ok(
+                usuarioService.BuscarUsuarioLogado()
+        );
+    }
 }

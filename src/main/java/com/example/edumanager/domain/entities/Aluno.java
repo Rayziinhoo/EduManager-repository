@@ -1,11 +1,9 @@
+
 package com.example.edumanager.domain.entities;
 
-import com.example.edumanager.application.DTOs.EnumSituacaoAluno;
 import com.example.edumanager.application.DTOs.EnumStatusAluno;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -24,23 +22,21 @@ public class Aluno {
 
     private String nome;
 
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String senha;
 
-    private String CPF;
-
-    private String email;
+    @Column(name = "cpf")
+    private String cpf;
 
     private Date dataNascimento;
 
-    public String matricula;
-
     private Date dataMatricula;
 
+    @Enumerated(EnumType.STRING)
     private EnumStatusAluno status = EnumStatusAluno.ATIVO;
 
-    private EnumSituacaoAluno situacao = EnumSituacaoAluno.APROVADO;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "empresa_id")
+    private Empresa empresa;
 
-    // FK de turma
-
-    // FK de nota
 }

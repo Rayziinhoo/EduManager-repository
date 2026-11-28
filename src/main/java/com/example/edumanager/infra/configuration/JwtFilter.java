@@ -1,3 +1,4 @@
+
 package com.example.edumanager.infra.configuration;
 
 import com.example.edumanager.application.services.TokenService;
@@ -9,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
+import org.springframework.web.cors.CorsUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
@@ -16,59 +18,78 @@ import java.io.IOException;
 @Component
 public class JwtFilter extends OncePerRequestFilter {
 
-
     @Autowired
     private TokenService tokenService;
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
+    protected boolean shouldNotFilter(
+            HttpServletRequest request
+    ) {
 
+        String uri = request.getServletPath();
 
-        String uri = request.getRequestURI();
+        return CorsUtils.isPreFlightRequest(request)
+                || ("POST".equals(request.getMethod())
+                && ("/auth/login".equals(uri)
+                || "/usuarios/admin".equals(uri)));
+    }
 
-        if (uri.startsWith("/swagger-ui")
-                || uri.startsWith("/v2/api-docs")
-                || uri.startsWith("/v3/api-docs")
-                || uri.startsWith("/swagger-resources")
-                || uri.startsWith("webjars")
-                || uri.startsWith("/auth/login")
-                || uri.startsWith("/usuarios/admin")
+    @Override
+    protected void doFilterInternal(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            FilterChain filterChain
+    ) throws ServletException, IOException {
 
-        ){
-            filterChain.doFilter(request,response);
-            return;
-        }
-        String authHeader = request.getHeader("Authorization");
+        String authHeader =
+                request.getHeader("Authorization");
 
-        if(authHeader!= null && authHeader.startsWith("Bearer ")){
-            String token = authHeader.replace("Bearer ", "");
+        if (authHeader == null) {
 
-            try {
-
-                var usuarioLogado = tokenService.verificarToken(token);
-
-
-                var user = new UsernamePasswordAuthenticationToken(
-                        usuarioLogado,
-                        null,
-                        usuarioLogado.authorities()
-                );
-
-                SecurityContextHolder.getContext().setAuthentication(user);
-
-            } catch (Exception e) {
-                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                response.getWriter().println("Token invalido");
-
-                return;
-            }
-        }else {
-            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            response.getWriter().println("Token invalido");
-
+            filterChain.doFilter(request, response);
             return;
         }
 
-        filterChain.doFilter(request,response);
+        if (!authHeader.startsWith("Bearer ")) {
+
+            response.setStatus(
+                    HttpServletResponse.SC_UNAUTHORIZED
+            );
+            return;
+        }
+
+        String token = authHeader.substring(7);
+
+        try {
+
+            var usuarioLogado =
+                    tokenService.verificarToken(token);
+
+            var autenticacao =
+                    new UsernamePasswordAuthenticationToken(
+                            usuarioLogado,
+                            null,
+                            usuarioLogado.authorities()
+                    );
+
+            var contexto =
+                    SecurityContextHolder.createEmptyContext();
+
+            contexto.setAuthentication(autenticacao);
+
+            SecurityContextHolder.setContext(contexto);
+
+        } catch (RuntimeException e) {
+
+            SecurityContextHolder.clearContext();
+
+            response.setStatus(
+                    HttpServletResponse.SC_UNAUTHORIZED
+            );
+
+            return;
+        }
+
+        filterChain.doFilter(request, response);
     }
 }

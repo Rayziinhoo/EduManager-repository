@@ -1,8 +1,8 @@
+
 package com.example.edumanager.presentation;
 
-import com.example.edumanager.domain.entities.Aluno;
-import com.example.edumanager.application.DTOs.EnumStatusAluno;
-import com.example.edumanager.domain.repository.AlunoRepository;
+import com.example.edumanager.application.DTOs.*;
+import com.example.edumanager.application.services.AlunoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,85 +10,88 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/alunos")
-@Tag(name = "Alunos", description = "Grupo de APIs responsáveis por controlar a estrutura de criação, consulta, alteração e exclusão de alunos do sistema!")
+@Tag(
+        name = "Alunos",
+        description = "APIs responsaveis pelo gerenciamento de alunos!"
+)
 public class AlunoController {
 
     @Autowired
-    private AlunoRepository alunoRepository;
+    private AlunoService alunoService;
 
     @GetMapping
-    @Operation(summary = "Método de consulta de lista de alunos!",
-            description = "Método responsável de todos os alunos sem filtro!")
-    public ResponseEntity<?> listarTodos() {
+    @Operation(summary = "Listar alunos")
+    public ResponseEntity<List<AlunoResponse>> listarTodos() {
 
-        return ResponseEntity.ok(alunoRepository.findAll());
+        return ResponseEntity.ok(
+                alunoService.listarTodos()
+        );
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Método de consulta de aluno por id!",
-            description = "Método responsável por buscar alunos baseados em seus id!")
-    public ResponseEntity<Aluno> buscarPorId(@PathVariable Long id) {
-        Aluno alunoBanco = alunoRepository.findById(id).orElse(null);
-        if (alunoBanco != null) {
-            return ResponseEntity.ok(alunoBanco);
-        }
-        return ResponseEntity.notFound().build();
+    @Operation(summary = "Buscar aluno por ID")
+    public ResponseEntity<AlunoResponse> buscarPorId(
+            @PathVariable Long id
+    ) {
 
+        return ResponseEntity.ok(
+                alunoService.buscarPorId(id)
+        );
     }
 
     @PostMapping("/cadastro")
-    @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Método de criação de alunos!",
-            description = "Método responsável em efetuar a criação de novos alunos!")
-    public ResponseEntity<Aluno> criar(@RequestBody Aluno aluno) {
-        var alunoBanco = alunoRepository.save(aluno);
-        return ResponseEntity.ok(alunoBanco);
+    @Operation(summary = "Cadastrar aluno")
+    public ResponseEntity<AlunoResponse> criar(
+            @RequestBody AlunoRequest request
+    ) {
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(alunoService.salvarAluno(request, 0L));
     }
 
-
     @PutMapping("/{id}")
-    @Operation(summary = "Método de atualização total do aluno!",
-            description = "Método responsável por alterar qualquer dado do aluno!")
-    public ResponseEntity<Aluno> atualizar(@PathVariable Long id, @RequestBody Aluno aluno) {
-        try {
-            Aluno alunoBanco = alunoRepository.findById(id).orElse(null);
-            if (alunoBanco != null) {
-                alunoBanco.setStatus(aluno.getStatus());
-                alunoBanco.setCPF(aluno.getCPF());
-                alunoBanco.setEmail(aluno.getEmail());
-                alunoBanco.setDataNascimento(aluno.getDataNascimento());
-                alunoBanco.setNome(aluno.getNome());
-                alunoBanco.setMatricula(aluno.getMatricula());
-                alunoBanco.setDataMatricula(aluno.getDataMatricula());
-                alunoBanco.setSenha(aluno.getSenha());
+    @Operation(summary = "Atualizar aluno")
+    public ResponseEntity<AlunoResponse> atualizar(
+            @PathVariable Long id,
+            @RequestBody AlunoRequest request
+    ) {
 
-                alunoRepository.save(alunoBanco);
+        return ResponseEntity.ok(
+                alunoService.salvarAluno(request, id)
+        );
+    }
 
-                return ResponseEntity.ok().build();
+    @PatchMapping("/{id}/status")
+    @Operation(summary = "Atualizar status do aluno")
+    public ResponseEntity<Void> atualizarStatus(
+            @PathVariable Long id,
+            @RequestBody AtualizarStatusAlunoRequest request
+    ) {
 
-            }
-            return ResponseEntity.notFound().build();
-        } catch (RuntimeException e) {
-            throw new RuntimeException(e);
-        }
+        alunoService.atualizarStatus(
+                request.status(),
+                id
+        );
+
+        return ResponseEntity.ok().build();
     }
 
     @DeleteMapping("/{id}/excluir")
-    @Operation(summary = "Método de exclusão de aluno!",
-            description = "Método responsável excluir alunos!")
-    public ResponseEntity<Void> excluir(@PathVariable Long id){
+    @Operation(summary = "Inativar aluno")
+    public ResponseEntity<Void> excluir(
+            @PathVariable Long id
+    ) {
 
-        Aluno alunoBanco = alunoRepository.findById(id).orElse(null);
-        if ( alunoBanco != null ) {
-            alunoBanco.setStatus(EnumStatusAluno.INATIVO);
-            alunoRepository.save(alunoBanco);
+        alunoService.atualizarStatus(
+                EnumStatusAluno.INATIVO,
+                id
+        );
 
-
-            return ResponseEntity.ok().build();
-
-        }
-        return ResponseEntity.notFound().build();
+        return ResponseEntity.ok().build();
     }
 }
