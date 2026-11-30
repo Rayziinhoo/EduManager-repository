@@ -48,7 +48,7 @@ public class UsuarioController {
                 txtEmail.getText(),
                 txtSenha.getText(),
                 txtCpf.getText(),
-                "sakjbhaskjcdhaiubshLKVAShfbdw68asd65d");
+                "aaa");
 
         int respostaApi = executaMetodoAPI("http://localhost:8080/usuarios/admin",jsonRequest,"POST");
 
@@ -57,7 +57,8 @@ public class UsuarioController {
         voltar(event);
 
     }else {
-        showMessage(Alert.AlertType.ERROR,"Erro ao salvar usuário!");
+        showMessage(Alert.AlertType.ERROR,
+                "Erro ao salvar usuário! HTTP: " + respostaApi);
     }
 
     }
