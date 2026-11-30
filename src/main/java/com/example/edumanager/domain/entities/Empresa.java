@@ -1,3 +1,4 @@
+
 package com.example.edumanager.domain.entities;
 
 import jakarta.persistence.*;
