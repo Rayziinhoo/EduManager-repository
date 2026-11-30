@@ -43,6 +43,12 @@ public class NotaService {
                         professor.getId()
                 )
                 .stream()
+                .filter(nota -> acessoService.mesmaEmpresa(
+                        professor.getEmpresa(),
+                        nota.getMatricula()
+                                .getAluno()
+                                .getEmpresa()
+                ))
                 .map(NotaResponse::new)
                 .toList();
     }
@@ -275,6 +281,7 @@ public class NotaService {
         }
     }
 
+
     private MatriculaTurma buscarMatricula(
             Long matriculaId,
             Long professorId
@@ -288,16 +295,28 @@ public class NotaService {
             );
         }
 
-        return matriculaTurmaRepository
+        MatriculaTurma matricula = matriculaTurmaRepository
                 .findByIdAndTurma_Professor_Id(
                         matriculaId,
                         professorId
                 )
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Matricula nao encontrada!"
-                ));
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Matricula nao encontrada!"
+                        )
+                );
+
+        acessoService.validarVinculoEmpresa(
+                matricula.getAluno().getEmpresa(),
+                matricula.getTurma()
+                        .getProfessor()
+                        .getEmpresa()
+        );
+
+        return matricula;
     }
+
 
     private MatriculaTurma buscarMatriculaDaNota(
             Long notaId,
@@ -320,19 +339,35 @@ public class NotaService {
         );
     }
 
+
     private Nota buscarNota(
             Long id,
             Long professorId
     ) {
 
-        return notaRepository
+        Nota nota = notaRepository
                 .findByIdAndMatricula_Turma_Professor_Id(
                         id,
                         professorId
                 )
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Nota nao encontrada!"
-                ));
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Nota nao encontrada!"
+                        )
+                );
+
+        acessoService.validarVinculoEmpresa(
+                nota.getMatricula()
+                        .getAluno()
+                        .getEmpresa(),
+                nota.getMatricula()
+                        .getTurma()
+                        .getProfessor()
+                        .getEmpresa()
+        );
+
+        return nota;
     }
+
 }

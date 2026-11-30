@@ -99,7 +99,7 @@ public class TurmaService {
             Long id
     ) {
 
-        acessoService.exigirAdmin();
+        var admin = acessoService.exigirAdmin();
 
         validarTurma(request);
 
@@ -120,6 +120,11 @@ public class TurmaService {
             );
         }
 
+        acessoService.validarEmpresa(
+                admin,
+                professor.getEmpresa()
+        );
+
         Turma turmaBanco;
 
         if (id == null || id == 0L) {
@@ -129,6 +134,16 @@ public class TurmaService {
         } else {
 
             turmaBanco = buscarTurma(id);
+
+            acessoService.validarEmpresa(
+                    admin,
+                    turmaBanco.getProfessor().getEmpresa()
+            );
+
+            acessoService.validarVinculoEmpresa(
+                    turmaBanco.getProfessor().getEmpresa(),
+                    professor.getEmpresa()
+            );
 
             boolean mudouProfessor = turmaBanco.getProfessor() == null
                     || !professor.getId().equals(
@@ -162,7 +177,7 @@ public class TurmaService {
             Long id
     ) {
 
-        acessoService.exigirAdmin();
+        var admin = acessoService.exigirAdmin();
 
         if (status == null) {
 
@@ -173,6 +188,11 @@ public class TurmaService {
         }
 
         Turma turmaBanco = buscarTurma(id);
+
+        acessoService.validarEmpresa(
+                admin,
+                turmaBanco.getProfessor().getEmpresa()
+        );
 
         turmaBanco.setStatus(status);
 

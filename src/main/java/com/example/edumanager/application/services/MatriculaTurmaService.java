@@ -36,7 +36,7 @@ public class MatriculaTurmaService {
             MatriculaTurmaRequest request
     ) {
 
-        acessoService.exigirAdmin();
+        var admin = acessoService.exigirAdmin();
 
         if (request.aluno_id() == null
                 || request.turma_id() == null) {
@@ -49,17 +49,41 @@ public class MatriculaTurmaService {
 
         Aluno aluno = alunoRepository
                 .findById(request.aluno_id())
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Aluno nao encontrado!"
-                ));
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Aluno nao encontrado!"
+                        )
+                );
 
         Turma turma = turmaRepository
                 .findById(request.turma_id())
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Turma nao encontrada!"
-                ));
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Turma nao encontrada!"
+                        )
+                );
+
+        // Verifica a permissao do administrador
+
+        acessoService.validarEmpresa(
+                admin,
+                aluno.getEmpresa()
+        );
+
+        acessoService.validarEmpresa(
+                admin,
+                turma.getProfessor().getEmpresa()
+        );
+
+        // Verifica se aluno e turma pertencem
+        // a mesma instituicao
+
+        acessoService.validarVinculoEmpresa(
+                aluno.getEmpresa(),
+                turma.getProfessor().getEmpresa()
+        );
 
         if (aluno.getStatus() != EnumStatusAluno.ATIVO) {
 
@@ -109,32 +133,49 @@ public class MatriculaTurmaService {
 
         var usuario = acessoService.usuarioAtual();
 
+        Turma turma;
+
         if (acessoService.administrador(usuario)) {
 
-            turmaRepository.findById(turmaId)
-                    .orElseThrow(() -> new ResponseStatusException(
-                            HttpStatus.NOT_FOUND,
-                            "Turma nao encontrada!"
-                    ));
+            turma = turmaRepository.findById(turmaId)
+                    .orElseThrow(() ->
+                            new ResponseStatusException(
+                                    HttpStatus.NOT_FOUND,
+                                    "Turma nao encontrada!"
+                            )
+                    );
 
         } else {
 
             var professor = acessoService.exigirProfessor();
 
-            turmaRepository
+            turma = turmaRepository
                     .findByIdAndProfessor_Id(
                             turmaId,
                             professor.getId()
                     )
-                    .orElseThrow(() -> new ResponseStatusException(
-                            HttpStatus.NOT_FOUND,
-                            "Turma nao encontrada!"
-                    ));
+                    .orElseThrow(() ->
+                            new ResponseStatusException(
+                                    HttpStatus.NOT_FOUND,
+                                    "Turma nao encontrada!"
+                            )
+                    );
         }
+
+        acessoService.validarEmpresa(
+                usuario,
+                turma.getProfessor().getEmpresa()
+        );
 
         return matriculaTurmaRepository
                 .findAllByTurma_Id(turmaId)
                 .stream()
+                .filter(matricula ->
+                        acessoService.mesmaEmpresa(
+                                matricula.getAluno().getEmpresa(),
+                                turma.getProfessor().getEmpresa()
+                        )
+                )
                 .map(MatriculaTurmaResponse::new)
                 .toList();
     }
