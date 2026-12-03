@@ -1,19 +1,37 @@
-// serve para importar o react - será feito pelo usuario - HTML
+
 "use client"
-import { atualizarStatusUsuario, buscarListaUsuario, deletarUsuario } from "@/app/services/usuarioService";
-import { Usuario } from "@/app/types/usuario"
-import Link from "next/link"
+
+import {
+    atualizarStatusUsuario,
+    buscarListaUsuario,
+    deletarUsuario
+} from "@/app/services/usuarioService";
+
+import { buscarListaEmpresa } from "@/app/services/empresaService";
+import { Usuario } from "@/app/types/usuario";
+import { Empresa } from "@/app/types/empresa";
+
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 export default function Usuarios() {
-    // todos html nessas estruturas
-    // th no thead e td tbory
-    // primeiro deixa visual
-    // depois fazer a integração
 
-    const [usuarios, setUsuarios] = useState<Usuario[]>([]);
+    const [usuarios, setUsuarios] =
+        useState<Usuario[]>([]);
 
-        useEffect(() => {
+    const [empresas, setEmpresas] =
+        useState<Empresa[]>([]);
+
+    const [carregando, setCarregando] =
+        useState(true);
+
+    const [erro, setErro] =
+        useState(false);
+
+    const [processando, setProcessando] =
+        useState<number | null>(null);
+
+    useEffect(() => {
 
         carregarDados();
 
@@ -23,180 +41,393 @@ export default function Usuarios() {
 
         try {
 
-            const dados = await buscarListaUsuario();
+            setCarregando(true);
 
-            setUsuarios(dados);
+            setErro(false);
 
-        } catch (error) {
+            const [dadosUsuarios, dadosEmpresas] =
+                await Promise.all([
 
-            alert("Erro ao carregar dados!")
+                    buscarListaUsuario(),
 
+                    buscarListaEmpresa()
+                ]);
+
+            setUsuarios(
+
+                dadosUsuarios.filter(
+
+                    usuario =>
+                        usuario.role === "ROLE_USER" &&
+                        usuario.status !== "EXCLUIDO"
+                )
+            );
+
+            setEmpresas(dadosEmpresas);
+
+        } catch {
+
+            setErro(true);
+
+        } finally {
+
+            setCarregando(false);
         }
-
     }
 
-    const handleDeletarUsuario = async (usuario: Usuario) => {
+    const buscarNomeEmpresa = (
+        empresaId?: number | null
+    ): string => {
 
-        var dadosRetorno = await deletarUsuario(usuario.id || 0);
+        if (empresaId === null) {
 
-        if (dadosRetorno==200) {
+            return "Sem vínculo";
+        }
 
-            alert("Excluido com sucesso!");
+        if (empresaId === undefined) {
 
-        } 
-        else {
+            return "Não informado";
+        }
 
-            alert("Erro ao excluir o usuario");
+        const empresa = empresas.find(
+
+            item => item.id === empresaId
+        );
+
+        return empresa?.nomeFantasia ??
+            "Empresa " + empresaId;
+    }
+
+    const handleDeletarUsuario = async (
+        usuario: Usuario
+    ) => {
+
+        if (
+            usuario.id === null ||
+            processando !== null
+        ) {
 
             return;
-
         }
 
-        carregarDados();
+        const confirmar = window.confirm(
 
+            "Deseja realmente excluir o usuário " +
+            usuario.nome + "?"
+        );
+
+        if (!confirmar) {
+
+            return;
+        }
+
+        try {
+
+            setProcessando(usuario.id);
+
+            await deletarUsuario(usuario.id);
+
+            alert("Excluído com sucesso!");
+
+            await carregarDados();
+
+        } catch {
+
+            alert("Erro ao excluir o usuário!");
+
+        } finally {
+
+            setProcessando(null);
+        }
     }
 
-    const handleAlterarStatusUsuario = async (usuario: Usuario) => {
+    const handleAlterarStatusUsuario = async (
+        usuario: Usuario
+    ) => {
 
-       await atualizarStatusUsuario(usuario);
+        if (
+            usuario.id === null ||
+            processando !== null
+        ) {
 
-        carregarDados();
+            return;
+        }
 
+        try {
+
+            setProcessando(usuario.id);
+
+            await atualizarStatusUsuario(usuario);
+
+            await carregarDados();
+
+        } catch {
+
+            alert("Erro ao alterar o status do usuário!");
+
+        } finally {
+
+            setProcessando(null);
+        }
     }
 
     return (
-    <div className="bg-cyan-50 p-8">
 
-        <div className="flex items-center justify-between mb-6">
+        <div className="bg-cyan-50 p-8">
 
-            <h1 className="text-2xl font-bold text-purple-900">
-                Gestão de usuários
-            </h1>
+            <div className="flex items-center justify-between mb-6">
 
-            <Link href="/usuarios/novo" 
-            className="bg-purple-900 hover:bg-purple-800 text-white font-semibold px-4 py-2 rounded-lg transition-colors">
-                Novo usuário
-            </Link>
+                <h1 className="text-2xl font-bold text-purple-900">
 
-        </div>
+                    Gestão de usuários
 
-        <div className="bg-white rounded-2xl shadow-lg border border-blue-900/20 overflow-hidden">
+                </h1>
 
-            <div className="overflow-x-auto">
+                <Link
+                    href="/usuarios/novo"
+                    className="bg-purple-900 hover:bg-purple-800 text-white font-semibold px-4 py-2 rounded-lg transition-colors"
+                >
 
-                <table className="w-full text-left">
+                    Novo usuário
 
-                    <thead className="bg-cyan-100">
+                </Link>
 
-                        <tr>
+            </div>
 
-                            <th className="px-4 py-3 text-sm font-medium text-purple-900">
-                                Código
-                            </th>
+            <div className="bg-white rounded-2xl shadow-lg border border-blue-900/20 overflow-hidden">
 
-                            <th className="px-4 py-3 text-sm font-medium text-purple-900">
-                                Nome
-                            </th>
+                <div className="overflow-x-auto">
 
-                            <th className="px-4 py-3 text-sm font-medium text-purple-900">
-                                CPF
-                            </th>
+                    <table className="w-full text-left">
 
-                            <th className="px-4 py-3 text-sm font-medium text-purple-900">
-                                E-mail
-                            </th>
+                        <thead className="bg-cyan-100">
 
-                            <th className="px-4 py-3 text-sm font-medium text-purple-900">
-                                Status
-                            </th>
+                            <tr>
 
-                            <th className="px-4 py-3 text-sm font-medium text-purple-900">
-                                Ações
-                            </th>
+                                <th className="px-4 py-3 text-sm font-medium text-purple-900">
+                                    Código
+                                </th>
 
-                        </tr>
-                        
-                    </thead>
+                                <th className="px-4 py-3 text-sm font-medium text-purple-900">
+                                    Nome
+                                </th>
 
-                    <tbody className="divide-y divide-blue-900/10">
+                                <th className="px-4 py-3 text-sm font-medium text-purple-900">
+                                    CPF
+                                </th>
 
-                        {usuarios.map((usuario) => (
+                                <th className="px-4 py-3 text-sm font-medium text-purple-900">
+                                    E-mail
+                                </th>
 
-                            <tr key={usuario.id} className="hover:bg-cyan-50">
+                                <th className="px-4 py-3 text-sm font-medium text-purple-900">
+                                    Empresa
+                                </th>
 
-                                <td className="px-4 py-3 text-sm text-slate-900">
-                                    {usuario.id}
-                                </td>
+                                <th className="px-4 py-3 text-sm font-medium text-purple-900">
+                                    Status
+                                </th>
 
-                                <td className="px-4 py-3 text-sm text-slate-900">
-                                    {usuario.nome}
-                                </td>
-
-                                <td className="px-4 py-3 text-sm text-slate-900">
-                                    {usuario.cpf}
-                                </td>
-
-                                <td className="px-4 py-3 text-sm text-slate-900">
-                                    {usuario.email}
-                                </td>
-
-                                <td className="px-4 py-3 text-sm text-slate-900">
-                                    {usuario.status}
-                                </td>
-
-                                <td className="px-6 py-4 text-sm font-medium text-slate-800">
-
-                                    <Link href={`/usuarios/${usuario.id}/editar`}>
-                                        Editar
-                                    </Link>
-
-                                    <p></p>
-
-                                    <button onClick={() => handleDeletarUsuario(usuario)}
-
-                                        className="font-medium transition-colors text-red-600 hover:text-red-800">
-                                        DELETAR
-                                    </button>
-
-                                    <p></p>
-
-                                    <button onClick={() => handleAlterarStatusUsuario(usuario)}
-
-                                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-300 ease-in-out ${usuario.status === 'BLOQUEADO' ? 'bg-gray-300' : 'bg-green-600'}`}>
-
-                                        <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform duration-300 ease-in-out ${usuario.status === 'BLOQUEADO' ? 'translate-x-1' : 'translate-x-6'}`} />
-
-                                    </button>
-
-                                </td>
+                                <th className="px-4 py-3 text-sm font-medium text-purple-900">
+                                    Ações
+                                </th>
 
                             </tr>
 
-                        ))}
+                        </thead>
 
-                        {/* nenhum usuario encontrado
-                        colSpan para pular linha */}
-                        {usuarios.length === 0 &&
-                            (
+                        <tbody className="divide-y divide-blue-900/10">
 
-                                <tr>
+                            {usuarios.map((usuario) => (
 
-                                    <td colSpan={6} className="px-6 py-12 text-center text-slate-900 italic">
-                                        Nenhum usuario encontrado!
+                                <tr
+                                    key={usuario.id}
+                                    className="hover:bg-cyan-50"
+                                >
+
+                                    <td className="px-4 py-3 text-sm text-slate-900">
+
+                                        {usuario.id}
+
+                                    </td>
+
+                                    <td className="px-4 py-3 text-sm text-slate-900">
+
+                                        {usuario.nome}
+
+                                    </td>
+
+                                    <td className="px-4 py-3 text-sm text-slate-900">
+
+                                        {usuario.cpf}
+
+                                    </td>
+
+                                    <td className="px-4 py-3 text-sm text-slate-900">
+
+                                        {usuario.email}
+
+                                    </td>
+
+                                    <td className="px-4 py-3 text-sm text-slate-900">
+
+                                        {buscarNomeEmpresa(usuario.empresa_id)}
+
+                                    </td>
+
+                                    <td className="px-4 py-3 text-sm text-slate-900">
+
+                                        <span className={`
+                                            px-2 py-1 rounded-full text-xs font-semibold
+                                            ${usuario.status === "ATIVO"
+                                                ? "bg-green-100 text-green-800"
+                                                : "bg-red-100 text-red-800"}
+                                        `}>
+
+                                            {usuario.status}
+
+                                        </span>
+
+                                    </td>
+
+                                    <td className="px-6 py-4 text-sm font-medium text-slate-800">
+
+                                        <div className="flex flex-col gap-2">
+
+                                            <Link
+                                                href={`/usuarios/${usuario.id}/editar`}
+                                                className="text-purple-900 hover:underline"
+                                            >
+
+                                                Editar
+
+                                            </Link>
+
+                                            <button
+                                                type="button"
+                                                disabled={processando !== null}
+                                                onClick={() =>
+                                                    handleDeletarUsuario(usuario)
+                                                }
+                                                className="text-left font-medium transition-colors text-red-600 hover:text-red-800 disabled:opacity-50"
+                                            >
+
+                                                DELETAR
+
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                role="switch"
+                                                aria-checked={
+                                                    usuario.status === "ATIVO"
+                                                }
+                                                aria-label={
+                                                    usuario.status === "ATIVO"
+                                                        ? "Bloquear usuário"
+                                                        : "Desbloquear usuário"
+                                                }
+                                                disabled={
+                                                    processando !== null ||
+                                                    !["ATIVO", "BLOQUEADO"]
+                                                        .includes(usuario.status)
+                                                }
+                                                onClick={() =>
+                                                    handleAlterarStatusUsuario(usuario)
+                                                }
+                                                className={`
+                                                    relative inline-flex h-6 w-11
+                                                    items-center rounded-full
+                                                    transition-colors duration-300
+                                                    ease-in-out disabled:opacity-50
+                                                    ${usuario.status === "ATIVO"
+                                                        ? "bg-green-600"
+                                                        : "bg-gray-300"}
+                                                `}
+                                            >
+
+                                                <span className={`
+                                                    inline-block h-4 w-4
+                                                    transform rounded-full bg-white
+                                                    transition-transform duration-300
+                                                    ease-in-out
+                                                    ${usuario.status === "ATIVO"
+                                                        ? "translate-x-6"
+                                                        : "translate-x-1"}
+                                                `}/>
+
+                                            </button>
+
+                                        </div>
+
                                     </td>
 
                                 </tr>
-                            )
-                        }
 
-                    </tbody>
+                            ))}
 
-                </table>
+                            {carregando && (
+
+                                <tr>
+
+                                    <td
+                                        colSpan={7}
+                                        className="px-6 py-12 text-center text-slate-900 italic"
+                                    >
+
+                                        Carregando dados...
+
+                                    </td>
+
+                                </tr>
+
+                            )}
+
+                            {erro && (
+
+                                <tr>
+
+                                    <td
+                                        colSpan={7}
+                                        className="px-6 py-12 text-center text-red-600"
+                                    >
+
+                                        Erro ao carregar usuários!
+
+                                    </td>
+
+                                </tr>
+
+                            )}
+
+                            {!carregando &&
+                                !erro &&
+                                usuarios.length === 0 && (
+
+                                    <tr>
+
+                                        <td
+                                            colSpan={7}
+                                            className="px-6 py-12 text-center text-slate-900 italic"
+                                        >
+
+                                            Nenhum usuário encontrado!
+
+                                        </td>
+
+                                    </tr>
+
+                                )}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
 
             </div>
 
         </div>
 
-    </div>
-    )
+    );
 }

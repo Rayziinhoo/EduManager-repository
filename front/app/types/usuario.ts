@@ -31,3 +31,17 @@ export interface UsuarioFormProps {
     usuarioExistente?: Usuario
 
 }
+
+export interface UsuarioRequest {
+
+    nome: string;
+
+    email: string;
+
+    senha: string;
+
+    cpf: string;
+
+    empresa_id: number | null;
+
+}

@@ -5,13 +5,13 @@ import Link from "next/link";
 import { RootState } from "../redux/store";
 import { useDispatch, useSelector } from "react-redux";
 import { logout } from "../redux/slices/authSlice";
-import { limparSessao } from "../services/sessaoService";
 import { nomePerfil } from "../services/permissaoService";
 import { useRouter } from "next/navigation";
 
 export default function Header() {
 
     const usuario = useSelector(
+
         (state: RootState) => state.auth.usuario
     );
 
@@ -20,8 +20,6 @@ export default function Header() {
     const router = useRouter();
 
     const handlerLogout = () => {
-
-        limparSessao();
 
         dispatch(logout());
 

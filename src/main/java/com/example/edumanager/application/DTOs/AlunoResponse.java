@@ -11,7 +11,8 @@ public record AlunoResponse(
         String cpf,
         Date dataNascimento,
         Date dataMatricula,
-        EnumStatusAluno status
+        EnumStatusAluno status,
+        Long empresa_id
 ) {
 
     public AlunoResponse(Aluno aluno) {
@@ -22,7 +23,10 @@ public record AlunoResponse(
                 aluno.getCpf(),
                 aluno.getDataNascimento(),
                 aluno.getDataMatricula(),
-                aluno.getStatus()
+                aluno.getStatus(),
+                aluno.getEmpresa() != null
+                        ? aluno.getEmpresa().getId()
+                        : null
         );
 
     }

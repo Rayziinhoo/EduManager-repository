@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -12,9 +13,11 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.NoOpPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 
 @Configuration
 @EnableWebSecurity
@@ -24,8 +27,19 @@ public class SecurityConfiguration {
     private JwtFilter jwtFilter;
 
     @Bean
+    @Profile("!prova")
     public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder(12);
+
+        return new BCryptPasswordEncoder();
+
+    }
+
+    @Bean
+    @Profile("prova")
+    public PasswordEncoder passwordEncoderProva() {
+
+        return NoOpPasswordEncoder.getInstance();
+
     }
 
     @Bean
@@ -56,6 +70,12 @@ public class SecurityConfiguration {
                         )
                 )
 
+                /*.authorizeHttpRequests(auth -> auth
+
+                        .anyRequest().permitAll()
+
+                )
+                */
                 .authorizeHttpRequests(auth -> auth
 
                         .requestMatchers(
@@ -100,3 +120,4 @@ public class SecurityConfiguration {
         return registration;
     }
 }
+

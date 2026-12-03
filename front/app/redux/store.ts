@@ -1,17 +1,24 @@
+
 import { configureStore } from "@reduxjs/toolkit";
-import authReducer from "../redux/slices/authSlice"
-import { type } from "os";
+
+import authReducer from "../redux/slices/authSlice";
+
+import notaReducer from "../redux/slices/notaSlice";
 
 export const store = configureStore({
 
     reducer: {
-        auth : authReducer
+
+        auth: authReducer,
+
+        nota: notaReducer
+
     }
-    
+
 });
 
-// vire um estado fortamente tipado
-// se perguntar é pq quer que eu rode
-export type RootState = ReturnType<typeof store.getState>;
-export type AppDispath = typeof store.dispatch;
-// facilitar a nossa vida
+export type RootState =
+    ReturnType<typeof store.getState>;
+
+export type AppDispath =
+    typeof store.dispatch;

@@ -104,6 +104,21 @@ export default function Sidebar() {
 
                 )}
 
+
+                {(administrador(usuario) || professor(usuario)) && (
+
+                    <Link
+                        href="/matriculas"
+                        className="flex items-center px-4 py-3 text-cyan-200 hover:text-white hover:bg-purple-800 rounded-xl transition-all duration-200 font-semibold"
+                    >
+
+                        Matrículas
+
+                    </Link>
+
+                )}
+
+
                 {professor(usuario) && (
 
                     <Link

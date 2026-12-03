@@ -1,47 +1,130 @@
+
 package com.example.edumanager.infra.external;
 
 import com.example.edumanager.domain.interfaces.IViaCepExternalRepository;
+import com.example.edumanager.domain.valueobjects.Endereco;
 import com.example.edumanager.infra.dto.ViaCepResponse;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.scheduling.annotation.Async;
+
 import org.springframework.stereotype.Component;
 
+import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.Optional;
 
 @Component
-public class ViaCepExternalRepository implements IViaCepExternalRepository {
+public class ViaCepExternalRepository
+        implements IViaCepExternalRepository {
 
-   private final HttpClient httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+    private final HttpClient httpClient =
+            HttpClient.newBuilder()
+                    .connectTimeout(Duration.ofSeconds(10))
+                    .build();
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper =
+            new ObjectMapper();
 
-   @Async
-    public ViaCepResponse buscarEnderecoViaCepPorCep(String cep) {
-        var url = "viacep.com.br/ws/" +cep.replaceAll("[^0-9]","")+ "/json/";
+    @Override
+    public Optional<Endereco> buscarEnderecoViaCepPorCep(
+            String cep
+    ) {
+
+        var url = "https://viacep.com.br/ws/"
+                + cep
+                + "/json/";
 
         try {
-            HttpRequest request = HttpRequest.newBuilder().uri(URI.create(url)).GET().build();
 
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            HttpRequest request = HttpRequest.newBuilder()
 
-            if (response.statusCode() == 200){
-                ViaCepResponse viaCepResponse = objectMapper.readValue(response.body(), ViaCepResponse.class);
+                    .uri(URI.create(url))
 
-                if (viaCepResponse.getErro() != null && viaCepResponse.getErro()){
-                    throw new RuntimeException("CEP Válido");
-                }
+                    .timeout(Duration.ofSeconds(10))
 
+                    .GET()
+
+                    .build();
+
+            HttpResponse<String> response = httpClient.send(
+
+                    request,
+
+                    HttpResponse.BodyHandlers.ofString()
+            );
+
+            if (response.statusCode() != 200) {
+
+                throw new FalhaConsultaException(
+                        "Erro ao consultar o ViaCEP!"
+                );
             }
-            throw new RuntimeException("Erro ao consultar CEP!");
-        }catch (Exception e){
-            throw new RuntimeException();
 
+            ViaCepResponse viaCepResponse =
+                    objectMapper.readValue(
+
+                            response.body(),
+
+                            ViaCepResponse.class
+                    );
+
+            if (viaCepResponse == null) {
+
+                throw new FalhaConsultaException(
+                        "Resposta vazia do ViaCEP!"
+                );
+            }
+
+            if (Boolean.TRUE.equals(
+                    viaCepResponse.getErro()
+            )) {
+
+                return Optional.empty();
+            }
+
+            if (viaCepResponse.getCep() == null ||
+                    viaCepResponse.getLocalidade() == null ||
+                    viaCepResponse.getUf() == null) {
+
+                throw new FalhaConsultaException(
+                        "Resposta inválida do ViaCEP!"
+                );
+            }
+
+            Endereco endereco = new Endereco(
+
+                    viaCepResponse.getCep(),
+
+                    viaCepResponse.getLogradouro(),
+
+                    viaCepResponse.getBairro(),
+
+                    viaCepResponse.getLocalidade(),
+
+                    viaCepResponse.getUf()
+            );
+
+            return Optional.of(endereco);
+
+        } catch (InterruptedException e) {
+
+            Thread.currentThread().interrupt();
+
+            throw new FalhaConsultaException(
+                    "Consulta de CEP interrompida!",
+                    e
+            );
+
+        } catch (IOException e) {
+
+            throw new FalhaConsultaException(
+                    "Não foi possível consultar o ViaCEP!",
+                    e
+            );
         }
-
     }
-
 }

@@ -1,78 +1,116 @@
-import { Usuario } from "../types/usuario";
+
+import { Usuario, UsuarioRequest } from "../types/usuario";
 import api from "./api";
 
-
-// acesso            -  entrada           - retorno
 export async function buscarListaUsuario(): Promise<Usuario[]> {
 
     const dados = await api.get<Usuario[]>("/usuarios");
 
-    if(dados.status == 200){
-
-        return dados.data;
-
-    }
-
-    return[];
-    
+    return dados.data;
 }
 
-export async function deletarUsuario(id:number) : Promise<number> {
+export async function deletarUsuario(
+    id: number
+): Promise<number> {
 
-    var result = api.delete('/usuarios/' + id + '/excluir');
+    const resultado = await api.delete(
+        "/usuarios/" + id + "/excluir"
+    );
 
-    return (await result).status;
-
+    return resultado.status;
 }
 
-export async function atualizarStatusUsuario(usuario:Usuario) :Promise<void> {
+export async function atualizarStatusUsuario(
+    usuario: Usuario
+): Promise<void> {
 
-    var novoStatus = {};
+    if (
+        usuario.id === null ||
+        !["ATIVO", "BLOQUEADO"].includes(usuario.status)
+    ) {
 
-    if (usuario.status === "ATIVO") {
-        novoStatus = { status: "BLOQUEADO" }
-    } else {
-        novoStatus = { status: "ATIVO" }
+        throw new Error("Usuário ou status inválido!");
     }
 
-    var dadosRetorno = await api.patch('/usuarios/' + usuario.id + '/status', novoStatus);
+    const novoStatus = {
 
-    if (dadosRetorno.status == 200) {
+        status: usuario.status === "ATIVO"
+            ? "BLOQUEADO"
+            : "ATIVO"
+    };
 
-    } else {
-        alert(dadosRetorno.data);
-
-        return;
-    }
-    
+    await api.patch(
+        "/usuarios/" + usuario.id + "/status",
+        novoStatus
+    );
 }
 
-export async function consultaUsuarioPorId(id:number) : Promise<Usuario>{
+export async function consultaUsuarioPorId(
+    id: number
+): Promise<Usuario> {
 
-    const valorUsuarioBack = await api.get<Usuario>('/usuarios/'+id);
+    const valorUsuarioBack = await api.get<Usuario>(
+        "/usuarios/" + id
+    );
 
     return valorUsuarioBack.data;
-
 }
 
-export async function atualizarUsuario(usuario:Usuario) : Promise<number>{
+export async function atualizarUsuario(
+    usuario: Usuario
+): Promise<Usuario> {
 
-    var dadosRetorno = await  api.put<number>('/usuarios/'+usuario.id, usuario);
+    const usuarioRequest: UsuarioRequest = {
+
+        nome: usuario.nome,
+
+        email: usuario.email,
+
+        senha: usuario.senha ?? "",
+
+        cpf: usuario.cpf,
+
+        empresa_id: usuario.empresa_id ?? null
+    };
+
+    const dadosRetorno = await api.put<Usuario>(
+        "/usuarios/" + usuario.id,
+        usuarioRequest
+    );
 
     return dadosRetorno.data;
-
 }
 
-export async function salvarUsuario(usuario:Usuario) : Promise<number> {
+export async function salvarUsuario(
+    usuario: Usuario
+): Promise<Usuario> {
 
-    var dadosRetorno = await  api.put<number>('/usuarios/', usuario);
+    const usuarioRequest: UsuarioRequest = {
+
+        nome: usuario.nome,
+
+        email: usuario.email,
+
+        senha: usuario.senha,
+
+        cpf: usuario.cpf,
+
+        empresa_id: usuario.empresa_id ?? null
+    };
+
+    const dadosRetorno = await api.post<Usuario>(
+        "/usuarios/cadastro",
+        usuarioRequest
+    );
 
     return dadosRetorno.data;
-    
 }
 
-export async function buscarUsuarioLogado() : Promise<Usuario> {
-    
-    return (await api.get< Usuario>('/usuarios/buscarusuariologado')).data
-    
+export async function buscarUsuarioLogado(): Promise<Usuario> {
+
+    const dados = await api.get<Usuario>(
+        "/usuarios/buscarusuariologado"
+    );
+
+    return dados.data;
 }

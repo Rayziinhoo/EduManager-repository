@@ -1,11 +1,21 @@
+
 "use client"
 
 import { useRouter } from "next/navigation";
 import { useDispatch } from "react-redux";
-import { login, logout } from "../redux/slices/authSlice";
+import { useRef, useState } from "react";
+
+import {
+    armazenarToken,
+    login,
+    logout
+} from "../redux/slices/authSlice";
+
+import { store } from "../redux/store";
 import { buscarUsuarioLogado } from "../services/usuarioService";
 import { loginBack } from "../services/authService";
-import { salvarToken, limparSessao } from "../services/sessaoService";
+import { identificarPerfil } from "../services/permissaoService";
+
 import axios from "axios";
 
 export default function Login() {
@@ -14,79 +24,129 @@ export default function Login() {
 
     const dispatch = useDispatch();
 
-    
-const handlerLogin = async (formData: FormData) => {
+    const [autenticando, setAutenticando] =
+        useState(false);
 
-    try {
+    const loginEmAndamento = useRef(false);
 
-        const emailTela = formData
-            .get("email")?.toString().trim() ?? "";
+    const handlerLogin = async (
+        formData: FormData
+    ) => {
 
-        const senhaTela = formData
-            .get("senha")?.toString() ?? "";
-
-        if (!emailTela || !senhaTela) {
-
-            alert("Preencha todos os campos!");
+        if (loginEmAndamento.current) {
 
             return;
         }
 
-        const loginResposta = await loginBack(
-            emailTela,
-            senhaTela
-        );
+        const emailTela =
+            formData.get("email")?.toString().trim() ?? "";
 
-        if (!loginResposta?.token) {
+        const senhaTela =
+            formData.get("senha")?.toString() ?? "";
 
-            throw new Error("Token não retornado!");
+        if (!emailTela || !senhaTela) {
+
+            alert("Preencha o e-mail e a senha!");
+
+            return;
         }
 
-        salvarToken(loginResposta.token);
+        try {
 
-        const usuarioLogado = await buscarUsuarioLogado();
+            loginEmAndamento.current = true;
 
-        dispatch(login({
+            setAutenticando(true);
 
-            token: loginResposta.token,
+            dispatch(logout());
 
-            usuario: { ...usuarioLogado }
-        }));
+            const loginResposta = await loginBack(
 
-        router.replace("/home");
+                emailTela,
 
-    } catch (error) {
+                senhaTela
+            );
 
-        limparSessao();
+            if (
+                !loginResposta ||
+                typeof loginResposta.token !== "string" ||
+                !loginResposta.token.trim()
+            ) {
 
-        dispatch(logout());
+                throw new Error("Token inválido!");
+            }
 
-        if (axios.isAxiosError(error)) {
+            dispatch(
 
-            if (error.response?.status === 401) {
+                armazenarToken(loginResposta.token)
+            );
 
-                alert("Login ou senha inválido!");
+            const usuarioLogado =
+                await buscarUsuarioLogado();
 
-            } else if (error.response?.status === 403) {
+            if (
+                !usuarioLogado ||
+                !identificarPerfil(usuarioLogado)
+            ) {
 
-                alert("Usuário sem permissão de acesso!");
+                throw new Error("Perfil de usuário inválido!");
+            }
 
-            } else if (!error.response) {
+            if (
+                store.getState().auth.token !==
+                loginResposta.token
+            ) {
 
-                alert("Não foi possível conectar ao servidor!");
+                throw new Error("Sessão encerrada!");
+            }
+
+            dispatch(
+
+                login({
+
+                    token: loginResposta.token,
+
+                    usuario: { ...usuarioLogado }
+
+                })
+            );
+
+            router.replace("/home");
+
+        } catch (error) {
+
+            dispatch(logout());
+
+            if (axios.isAxiosError(error)) {
+
+                if (error.response?.status === 401) {
+
+                    alert("Credenciais inválidas ou sessão expirada!");
+
+                } else if (error.response?.status === 403) {
+
+                    alert("Usuário sem permissão de acesso!");
+
+                } else if (!error.response) {
+
+                    alert("Não foi possível conectar ao servidor!");
+
+                } else {
+
+                    alert("Erro ao realizar o login!");
+                }
 
             } else {
 
-                alert("Erro ao realizar o login!");
+                alert("Erro ao acessar o sistema!");
             }
 
-        } else {
+        } finally {
 
-            alert("Erro ao acessar o sistema!");
+            loginEmAndamento.current = false;
+
+            setAutenticando(false);
         }
     }
-}
-
 
     return (
 
@@ -144,9 +204,10 @@ const handlerLogin = async (formData: FormData) => {
 
                     <button
                         type="submit"
+                        disabled={autenticando}
                         className="mt-2 bg-purple-900 hover:bg-purple-800 text-white font-semibold py-2 rounded-lg transition-colors"
                     >
-                        Entrar
+                        {autenticando ? "Entrando..." : "Entrar"}
                     </button>
 
                 </form>

@@ -6,6 +6,8 @@ import {
     salvarEmpresa
 } from "@/app/services/empresaService";
 
+import ConsultaCep from "./ConsultaCep";
+
 import {
     Empresa,
     EmpresaFormProps
@@ -234,6 +236,8 @@ export default function EmpresaForm(
                 />
 
             </div>
+
+            <ConsultaCep/>
 
             <div className="flex items-center justify-end gap-4 mt-2">
 

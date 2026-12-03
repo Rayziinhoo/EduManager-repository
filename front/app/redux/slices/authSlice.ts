@@ -1,13 +1,15 @@
 
+import { createSlice, PayloadAction } from "@reduxjs/toolkit";
+
 import { AuthState } from "@/app/types/auth";
 import { Usuario } from "@/app/types/usuario";
-import { PayloadAction, createSlice } from "@reduxjs/toolkit";
 
 const initialState: AuthState = {
 
     usuario: null,
 
     token: ""
+
 };
 
 const authSlice = createSlice({
@@ -18,11 +20,24 @@ const authSlice = createSlice({
 
     reducers: {
 
+        armazenarToken: (
+            state,
+            action: PayloadAction<string>
+        ) => {
+
+            state.token = action.payload;
+
+            state.usuario = null;
+        },
+
         login: (
             state,
             action: PayloadAction<{
-                token: string,
-                usuario: Usuario
+
+                token: string;
+
+                usuario: Usuario;
+
             }>
         ) => {
 
@@ -33,13 +48,23 @@ const authSlice = createSlice({
 
         logout: (state) => {
 
-            state.token = "";
-
             state.usuario = null;
+
+            state.token = "";
         }
+
     }
+
 });
 
-export const { login, logout } = authSlice.actions;
+export const {
+
+    armazenarToken,
+
+    login,
+
+    logout
+
+} = authSlice.actions;
 
 export default authSlice.reducer;
