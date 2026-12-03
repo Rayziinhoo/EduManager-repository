@@ -75,6 +75,7 @@ public class SecurityConfiguration {
                         .anyRequest().permitAll()
 
                 )
+                para tirar a segurança
                 */
                 .authorizeHttpRequests(auth -> auth
 

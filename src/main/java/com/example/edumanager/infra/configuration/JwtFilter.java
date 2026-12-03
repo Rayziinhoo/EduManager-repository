@@ -32,7 +32,8 @@ public class JwtFilter extends OncePerRequestFilter {
         return CorsUtils.isPreFlightRequest(request)
                 || ("POST".equals(request.getMethod())
                 && ("/auth/login".equals(uri)
-                || "/usuarios/admin".equals(uri)));
+                || "/usuarios/admin".equals(uri))
+        /*||(uri.startsWith("/")) - esse serve para desabilitar a segurança*/);
     }
 
     @Override
