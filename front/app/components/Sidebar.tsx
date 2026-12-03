@@ -1,10 +1,27 @@
-import Link from "@/node_modules/next/link";
 
+"use client"
 
+import Link from "next/link";
+import { useSelector } from "react-redux";
+import { RootState } from "../redux/store";
 
-export default function Sidebar(){
+import {
 
-    return(
+    administrador,
+
+    administradorGlobal,
+
+    professor
+
+} from "../services/permissaoService";
+
+export default function Sidebar() {
+
+    const usuario = useSelector(
+        (state: RootState) => state.auth.usuario
+    );
+
+    return (
 
         <aside className="w-64 min-h-screen bg-purple-900 border-r border-purple-950 flex flex-col p-6 shadow-lg">
 
@@ -15,43 +32,94 @@ export default function Sidebar(){
                 </span>
 
                 <span>
+
                     Edu Manager
+
                 </span>
 
             </div>
 
-                {/* turmas<nomeTurma<alunos>> */}
-                {/* alunos<presença>||<notas> */}
-
             <nav className="flex flex-col space-y-2">
 
-                <Link href="/home" 
-                className="flex items-center px-4 py-3 text-cyan-200 hover:text-white hover:bg-purple-800 rounded-xl transition-all duration-200 font-semibold">
+                <Link
+                    href="/home"
+                    className="flex items-center px-4 py-3 text-cyan-200 hover:text-white hover:bg-purple-800 rounded-xl transition-all duration-200 font-semibold"
+                >
+
                     Home
+
                 </Link>
 
-                <Link href="/usuarios" 
-                className="flex items-center px-4 py-3 text-cyan-200 hover:text-white hover:bg-purple-800 rounded-xl transition-all duration-200 font-semibold">
-                    Usuários
-                </Link>
+                {administrador(usuario) && (
 
-                <Link href="/turmas" 
-                className="flex items-center px-4 py-3 text-cyan-200 hover:text-white hover:bg-purple-800 rounded-xl transition-all duration-200 font-medium font-semibold">
-                    Turmas
-                </Link>
+                    <Link
+                        href="/empresas"
+                        className="flex items-center px-4 py-3 text-cyan-200 hover:text-white hover:bg-purple-800 rounded-xl transition-all duration-200 font-semibold"
+                    >
 
-                <Link href="/notas" 
-                className="flex items-center px-4 py-3 text-cyan-200 hover:text-white hover:bg-purple-800 rounded-xl transition-all duration-200 font-medium font-semibold">
-                    Notas
-                </Link>
+                        {administradorGlobal(usuario)
+                            ? "Empresas"
+                            : "Minha empresa"}
 
-                <Link href="/alunos" 
-                className="flex items-center px-4 py-3 text-cyan-200 hover:text-white hover:bg-purple-800 rounded-xl transition-all duration-200 font-medium font-semibold">
-                    Alunos
-                </Link>
+                    </Link>
+
+                )}
+
+                {administrador(usuario) && (
+
+                    <Link
+                        href="/usuarios"
+                        className="flex items-center px-4 py-3 text-cyan-200 hover:text-white hover:bg-purple-800 rounded-xl transition-all duration-200 font-semibold"
+                    >
+
+                        Usuários
+
+                    </Link>
+
+                )}
+
+                {(administrador(usuario) || professor(usuario)) && (
+
+                    <Link
+                        href="/turmas"
+                        className="flex items-center px-4 py-3 text-cyan-200 hover:text-white hover:bg-purple-800 rounded-xl transition-all duration-200 font-semibold"
+                    >
+
+                        Turmas
+
+                    </Link>
+
+                )}
+
+                {(administrador(usuario) || professor(usuario)) && (
+
+                    <Link
+                        href="/alunos"
+                        className="flex items-center px-4 py-3 text-cyan-200 hover:text-white hover:bg-purple-800 rounded-xl transition-all duration-200 font-semibold"
+                    >
+
+                        Alunos
+
+                    </Link>
+
+                )}
+
+                {professor(usuario) && (
+
+                    <Link
+                        href="/notas"
+                        className="flex items-center px-4 py-3 text-cyan-200 hover:text-white hover:bg-purple-800 rounded-xl transition-all duration-200 font-semibold"
+                    >
+
+                        Notas
+
+                    </Link>
+
+                )}
 
             </nav>
 
-        </aside>);
+        </aside>
 
+    );
 }
